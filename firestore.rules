@@ -1,0 +1,229 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCertId(certId) {
+      return certId in ['AZ-900', 'AI-901', 'DP-900', 'AI-200', 'AI-103', 'AI-300', 'DP-800'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 120
+        && data.targetCertId is string
+        && isValidCertId(data.targetCertId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLessonProgress(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.certId is string
+        && isValidCertId(data.certId)
+        && data.lessonId is string
+        && data.lessonId.size() >= 1
+        && data.lessonId.size() <= 64
+        && data.lessonId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.completed is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExamAttempt(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.certId is string
+        && isValidCertId(data.certId)
+        && data.mode in ['full', 'drill']
+        && data.score is number
+        && data.score >= 0
+        && data.score <= 1000
+        && data.correctCount is number
+        && data.correctCount >= 0
+        && data.correctCount <= 200
+        && data.totalCount is number
+        && data.totalCount >= 1
+        && data.totalCount <= 200
+        && data.correctCount <= data.totalCount
+        && data.passed is bool
+        && data.passed == (data.score >= 700)
+        && data.durationSec is number
+        && data.durationSec >= 0
+        && data.durationSec <= 14400
+        && data.createdAt is timestamp;
+    }
+
+    function isValidStudyNote(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.certId is string
+        && isValidCertId(data.certId)
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 140
+        && data.content is string
+        && data.content.size() <= 10000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFlashcardState(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.certId is string
+        && isValidCertId(data.certId)
+        && data.cardId is string
+        && data.cardId.size() >= 1
+        && data.cardId.size() <= 64
+        && data.cardId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.status in ['new', 'review', 'mastered']
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && incoming().keys().hasAll(['uid', 'displayName', 'targetCertId', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['uid', 'displayName', 'targetCertId', 'createdAt', 'updatedAt'])
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'targetCertId', 'updatedAt']);
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /lessonProgress/{progressId} {
+        allow get: if isValidId(userId) && isValidId(progressId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(progressId)
+          && isOwner(userId)
+          && existsAfter(/databases/$(database)/documents/users/$(userId))
+          && incoming().keys().hasAll(['ownerId', 'certId', 'lessonId', 'completed', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'certId', 'lessonId', 'completed', 'updatedAt'])
+          && isValidLessonProgress(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(progressId)
+          && isOwner(userId)
+          && isValidLessonProgress(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().certId == existing().certId
+          && incoming().lessonId == existing().lessonId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(progressId) && isOwner(userId);
+      }
+
+      match /examAttempts/{attemptId} {
+        allow get: if isValidId(userId) && isValidId(attemptId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(attemptId)
+          && isOwner(userId)
+          && existsAfter(/databases/$(database)/documents/users/$(userId))
+          && incoming().keys().hasAll(['ownerId', 'certId', 'mode', 'score', 'correctCount', 'totalCount', 'passed', 'durationSec', 'createdAt'])
+          && incoming().keys().hasOnly(['ownerId', 'certId', 'mode', 'score', 'correctCount', 'totalCount', 'passed', 'durationSec', 'createdAt'])
+          && isValidExamAttempt(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(attemptId) && isOwner(userId);
+      }
+
+      match /studyNotes/{noteId} {
+        allow get: if isValidId(userId) && isValidId(noteId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(noteId)
+          && isOwner(userId)
+          && existsAfter(/databases/$(database)/documents/users/$(userId))
+          && incoming().keys().hasAll(['ownerId', 'certId', 'title', 'content', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'certId', 'title', 'content', 'createdAt', 'updatedAt'])
+          && isValidStudyNote(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(noteId)
+          && isOwner(userId)
+          && isValidStudyNote(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().certId == existing().certId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(noteId) && isOwner(userId);
+      }
+
+      match /flashcardStates/{cardStateId} {
+        allow get: if isValidId(userId) && isValidId(cardStateId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(cardStateId)
+          && isOwner(userId)
+          && existsAfter(/databases/$(database)/documents/users/$(userId))
+          && incoming().keys().hasAll(['ownerId', 'certId', 'cardId', 'status', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'certId', 'cardId', 'status', 'updatedAt'])
+          && isValidFlashcardState(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(cardStateId)
+          && isOwner(userId)
+          && isValidFlashcardState(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().certId == existing().certId
+          && incoming().cardId == existing().cardId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(cardStateId) && isOwner(userId);
+      }
+    }
+  }
+}

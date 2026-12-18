@@ -1,0 +1,6 @@
+{
+  "name": "Azure Neural Academy",
+  "description": "Structured certification LMS and exam simulator for Azure Fundamentals, AI Agents, MLOps, and SQL AI Developer tracks.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

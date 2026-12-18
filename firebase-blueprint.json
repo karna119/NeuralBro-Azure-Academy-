@@ -1,0 +1,227 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Learner profile and active target certification preference",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in the LMS header",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "targetCertId": {
+          "type": "string",
+          "description": "Preferred Azure certification code",
+          "enum": ["AZ-900", "AI-901", "DP-900", "AI-200", "AI-103", "AI-300", "DP-800"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp"
+        }
+      },
+      "required": ["uid", "displayName", "targetCertId", "createdAt", "updatedAt"]
+    },
+    "LessonProgress": {
+      "title": "LessonProgress",
+      "description": "Completion state for an Azure certification curriculum lesson",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "certId": {
+          "type": "string",
+          "description": "Azure exam code",
+          "enum": ["AZ-900", "AI-901", "DP-900", "AI-200", "AI-103", "AI-300", "DP-800"]
+        },
+        "lessonId": {
+          "type": "string",
+          "description": "Curriculum lesson identifier",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Whether the lesson has been completed"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when toggled"
+        }
+      },
+      "required": ["ownerId", "certId", "lessonId", "completed", "updatedAt"]
+    },
+    "ExamAttempt": {
+      "title": "ExamAttempt",
+      "description": "Completed practice exam attempt record",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "certId": {
+          "type": "string",
+          "description": "Azure exam code",
+          "enum": ["AZ-900", "AI-901", "DP-900", "AI-200", "AI-103", "AI-300", "DP-800"]
+        },
+        "mode": {
+          "type": "string",
+          "description": "Simulation mode",
+          "enum": ["full", "drill"]
+        },
+        "score": {
+          "type": "number",
+          "description": "Scaled score from 0 to 1000"
+        },
+        "correctCount": {
+          "type": "number",
+          "description": "Correct answers count"
+        },
+        "totalCount": {
+          "type": "number",
+          "description": "Total questions answered"
+        },
+        "passed": {
+          "type": "boolean",
+          "description": "Whether score >= 700"
+        },
+        "durationSec": {
+          "type": "number",
+          "description": "Duration in seconds"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of submission"
+        }
+      },
+      "required": ["ownerId", "certId", "mode", "score", "correctCount", "totalCount", "passed", "durationSec", "createdAt"]
+    },
+    "StudyNote": {
+      "title": "StudyNote",
+      "description": "Personal study note attached to an Azure certification track",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "certId": {
+          "type": "string",
+          "description": "Azure exam code",
+          "enum": ["AZ-900", "AI-901", "DP-900", "AI-200", "AI-103", "AI-300", "DP-800"]
+        },
+        "title": {
+          "type": "string",
+          "description": "Note heading",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "content": {
+          "type": "string",
+          "description": "Markdown or plain-text note body",
+          "minLength": 0,
+          "maxLength": 10000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp"
+        }
+      },
+      "required": ["ownerId", "certId", "title", "content", "createdAt", "updatedAt"]
+    },
+    "FlashcardState": {
+      "title": "FlashcardState",
+      "description": "Spaced mastery state for a certification flashcard",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "certId": {
+          "type": "string",
+          "description": "Azure exam code",
+          "enum": ["AZ-900", "AI-901", "DP-900", "AI-200", "AI-103", "AI-300", "DP-800"]
+        },
+        "cardId": {
+          "type": "string",
+          "description": "Flashcard identifier",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "description": "Mastery state",
+          "enum": ["new", "review", "mastered"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp"
+        }
+      },
+      "required": ["ownerId", "certId", "cardId", "status", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private learner profile document keyed by Firebase Auth UID"
+    },
+    "/users/{userId}/lessonProgress/{progressId}": {
+      "schema": { "$ref": "#/entities/LessonProgress" },
+      "description": "Per-lesson completion status owned by the learner"
+    },
+    "/users/{userId}/examAttempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/ExamAttempt" },
+      "description": "Immutable practice exam attempt scores owned by the learner"
+    },
+    "/users/{userId}/studyNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/StudyNote" },
+      "description": "Personal certification study notes owned by the learner"
+    },
+    "/users/{userId}/flashcardStates/{cardStateId}": {
+      "schema": { "$ref": "#/entities/FlashcardState" },
+      "description": "Per-flashcard mastery state owned by the learner"
+    }
+  }
+}
